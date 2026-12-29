@@ -1,3 +1,4 @@
+import React from 'react';
 import { authClient } from './neon.js';
 import Auth from './Auth.jsx';
 import Builder from './Builder.jsx';
