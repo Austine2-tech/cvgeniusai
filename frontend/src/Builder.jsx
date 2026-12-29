@@ -1,6 +1,6 @@
-import React from 'react';
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { authClient, API } from './neon.js';
+import Preview from './Preview.jsx';
 
 const job = () => ({ title: '', company: '', dates: '', bullets: '' });
 const school = () => ({ course: '', school: '', dates: '' });
@@ -15,9 +15,15 @@ function load(key) {
   try { return { ...empty, ...JSON.parse(localStorage.getItem(key)) }; } catch { return empty; }
 }
 
-export default function Builder({ userId }) {
-  const key = `cv-draft-${userId}`;
-  const [form, setForm] = useState(() => load(key));
+const STEPS = ['About you', 'Experience', 'Education', 'Skills', 'Review'];
+
+export default function Builder({ user }) {
+  const key = `cv-draft-${user.id}`;
+  const [form, setForm] = useState(() => {
+    const draft = load(key);
+    return { ...draft, email: draft.email || user.email || '' };
+  });
+  const [step, setStep] = useState(0);
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
 
@@ -30,12 +36,22 @@ export default function Builder({ userId }) {
     update({ ...form, [group]: form[group].map((r, n) => (n === i ? { ...r, [name]: e.target.value } : r)) });
 
   const field = (name, label, props = {}) => (
-    <label className="block text-sm">{label}
-      <input className="input mt-1" value={form[name]} onChange={set(name)} {...props} />
+    <label className="label">{label}
+      <input className="input" value={form[name]} onChange={set(name)} {...props} />
     </label>
   );
   const rowField = (group, i, name, label) => (
-    <input className="input" aria-label={label} placeholder={label} value={form[group][i][name]} onChange={setRow(group, i, name)} />
+    <label className="label">{label}
+      <input className="input" value={form[group][i][name]} onChange={setRow(group, i, name)} />
+    </label>
+  );
+  const addRow = (group, make) => update({ ...form, [group]: [...form[group], make()] });
+  const removeRow = (group, i) => update({ ...form, [group]: form[group].filter((_, n) => n !== i) });
+  const rowHead = (group, i, title) => (
+    <div className="flex items-center justify-between">
+      <h3 className="font-semibold">{title} {i + 1}</h3>
+      {form[group].length > 1 && <button type="button" className="text-sm text-rose-300 hover:underline" onClick={() => removeRow(group, i)}>Remove</button>}
+    </div>
   );
 
   async function call(path) {
@@ -48,7 +64,7 @@ export default function Builder({ userId }) {
   }
 
   async function run(what, fn) {
-    if (!form.name.trim() || !form.email.trim()) return setMessage('Name and email are required.');
+    if (!form.name.trim() || !form.email.trim()) { setStep(0); return setMessage('Add your name and email first.'); }
     setBusy(what); setMessage('');
     try { await fn(); } catch (e) { setMessage(e.message); }
     setBusy('');
@@ -68,64 +84,101 @@ export default function Builder({ userId }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
+  const freelance = form.type === 'freelance';
   return (
-    <div className="space-y-4">
-      <section className="card">
-        <h2 className="font-display font-bold">About you</h2>
-        <select className="input" aria-label="CV type" value={form.type} onChange={set('type')}>
-          <option value="professional">Professional CV</option>
-          <option value="freelance">Freelancing CV</option>
-        </select>
-        {field('name', 'Full name *')}
-        {field('email', 'Email *', { type: 'email' })}
-        {field('phone', 'Phone')}
-        {field('location', 'Town')}
-        {field('link', 'Portfolio or LinkedIn')}
-        {field('target', 'Job you want')}
-        <label className="block text-sm">Summary
-          <textarea className="input mt-1" rows={3} value={form.summary} onChange={set('summary')} />
-        </label>
-      </section>
+    <div className="wrap grid items-start gap-6 py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="min-w-0 space-y-4">
+        <nav aria-label="Steps" className="flex gap-2 overflow-x-auto pb-1">
+          {STEPS.map((label, i) => (
+            <button key={label} type="button" aria-current={step === i ? 'step' : undefined} onClick={() => setStep(i)}
+              className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition ${step === i ? 'bg-brand-gradient text-white' : 'bg-white/5 text-slate-400 hover:text-white'}`}>
+              {i + 1}. {label}
+            </button>
+          ))}
+        </nav>
 
-      <section className="card">
-        <h2 className="font-display font-bold">{form.type === 'freelance' ? 'Projects' : 'Work experience'}</h2>
-        {form.experience.map((j, i) => (
-          <div key={i} className="space-y-2 border-b border-navy-700 pb-3">
-            {rowField('experience', i, 'title', form.type === 'freelance' ? 'Project' : 'Job title')}
-            {rowField('experience', i, 'company', form.type === 'freelance' ? 'Client' : 'Employer')}
-            {rowField('experience', i, 'dates', 'Dates')}
-            <textarea className="input" rows={3} aria-label="What you did" placeholder="What you did, one point per line"
-              value={j.bullets} onChange={setRow('experience', i, 'bullets')} />
+        <section className="card space-y-4">
+          <h2 className="text-xl font-bold">{step === 1 && freelance ? 'Projects' : STEPS[step]}</h2>
+
+          {step === 0 && <>
+            <label className="label">CV type
+              <select className="input" value={form.type} onChange={set('type')}>
+                <option value="professional">Professional CV</option>
+                <option value="freelance">Freelancing CV</option>
+              </select>
+            </label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {field('name', 'Full name *', { autoComplete: 'name' })}
+              {field('email', 'Email *', { type: 'email', autoComplete: 'email' })}
+              {field('phone', 'Phone', { type: 'tel' })}
+              {field('location', 'Town')}
+              {field('link', 'Portfolio or LinkedIn')}
+              {field('target', 'Job you want')}
+            </div>
+            <label className="label">Summary
+              <textarea className="input" rows={4} placeholder="Two or three lines about you and the work you want" value={form.summary} onChange={set('summary')} />
+            </label>
+          </>}
+
+          {step === 1 && <>
+            {form.experience.map((j, i) => (
+              <div key={i} className="space-y-3 rounded-xl border border-white/10 p-4">
+                {rowHead('experience', i, freelance ? 'Project' : 'Role')}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {rowField('experience', i, 'title', freelance ? 'Project name' : 'Job title')}
+                  {rowField('experience', i, 'company', freelance ? 'Client' : 'Employer')}
+                  {rowField('experience', i, 'dates', 'Dates')}
+                </div>
+                <label className="label">What you did (one point per line)
+                  <textarea className="input" rows={4} value={j.bullets} onChange={setRow('experience', i, 'bullets')} />
+                </label>
+              </div>
+            ))}
+            <button type="button" className="btn-ghost w-full" onClick={() => addRow('experience', job)}>+ Add another</button>
+          </>}
+
+          {step === 2 && <>
+            {form.education.map((_, i) => (
+              <div key={i} className="space-y-3 rounded-xl border border-white/10 p-4">
+                {rowHead('education', i, 'Course')}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {rowField('education', i, 'course', 'Course')}
+                  {rowField('education', i, 'school', 'School')}
+                  {rowField('education', i, 'dates', 'Dates')}
+                </div>
+              </div>
+            ))}
+            <button type="button" className="btn-ghost w-full" onClick={() => addRow('education', school)}>+ Add another</button>
+          </>}
+
+          {step === 3 && <>
+            {field('skills', 'Skills, separated by commas', { placeholder: 'Customer care, Excel, Networking' })}
+            <label className="label">Certifications (one per line)
+              <textarea className="input" rows={3} value={form.certifications} onChange={set('certifications')} />
+            </label>
+          </>}
+
+          {step === 4 && <>
+            <p className="text-sm text-slate-400">Check the preview, let AI tighten your wording if you like, then download. AI changes replace your summary and points, so read them.</p>
+            <div className="flex flex-wrap gap-3">
+              <button className="btn-ghost" onClick={improve} disabled={Boolean(busy)}>{busy === 'ai' ? 'Writing...' : 'Improve with AI'}</button>
+              <button className="btn-primary" onClick={download} disabled={Boolean(busy)}>{busy === 'pdf' ? 'Preparing...' : 'Download PDF'}</button>
+            </div>
+          </>}
+
+          {message && <p role="status" className="rounded-lg bg-amber-400/10 p-3 text-sm text-amber-300">{message}</p>}
+
+          <div className="flex justify-between border-t border-white/10 pt-4">
+            <button type="button" className="btn-ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>Back</button>
+            {step < STEPS.length - 1 && <button type="button" className="btn-primary" onClick={() => setStep(step + 1)}>Next</button>}
           </div>
-        ))}
-        <button type="button" className="link text-sm" onClick={() => update({ ...form, experience: [...form.experience, job()] })}>+ Add another</button>
-      </section>
-
-      <section className="card">
-        <h2 className="font-display font-bold">Education</h2>
-        {form.education.map((_, i) => (
-          <div key={i} className="space-y-2">
-            {rowField('education', i, 'course', 'Course')}
-            {rowField('education', i, 'school', 'School')}
-            {rowField('education', i, 'dates', 'Dates')}
-          </div>
-        ))}
-        <button type="button" className="link text-sm" onClick={() => update({ ...form, education: [...form.education, school()] })}>+ Add another</button>
-      </section>
-
-      <section className="card">
-        <h2 className="font-display font-bold">Skills</h2>
-        {field('skills', 'Skills, separated by commas')}
-        <label className="block text-sm">Certifications, one per line
-          <textarea className="input mt-1" rows={2} value={form.certifications} onChange={set('certifications')} />
-        </label>
-      </section>
-
-      {message && <p role="alert" className="text-amber-300">{message}</p>}
-      <div className="flex flex-wrap gap-3">
-        <button className="btn" onClick={improve} disabled={Boolean(busy)}>{busy === 'ai' ? 'Writing...' : 'Improve with AI'}</button>
-        <button className="btn" onClick={download} disabled={Boolean(busy)}>{busy === 'pdf' ? 'Preparing...' : 'Download PDF'}</button>
+        </section>
       </div>
+
+      <aside className="min-w-0 lg:sticky lg:top-20">
+        <h2 className="mb-2 text-sm font-semibold uppercase tracking-widest text-slate-400">Preview</h2>
+        <Preview cv={toApi(form)} />
+      </aside>
     </div>
   );
 }

@@ -1,3 +1,20 @@
-﻿@tailwind base;
+@tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html { color-scheme: dark; scroll-behavior: smooth; }
+  body { @apply bg-navy-950 font-sans text-slate-200 antialiased; }
+  h1, h2, h3 { @apply font-display text-white; }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-6xl px-4 sm:px-6; }
+  .card { @apply rounded-2xl border border-white/10 bg-navy-900/80 p-5 shadow-xl shadow-black/20; }
+  .input { @apply mt-1 w-full rounded-lg border border-white/10 bg-navy-950 px-3 py-2.5 text-base text-white outline-none transition placeholder:text-slate-500 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/30; }
+  .label { @apply block text-sm font-medium text-slate-300; }
+  .btn { @apply inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cyan disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply btn bg-brand-gradient text-white shadow-lg shadow-brand-purple/20 hover:brightness-110; }
+  .btn-ghost { @apply btn border border-white/15 text-slate-200 hover:bg-white/5; }
+  .link { @apply text-sm font-medium text-brand-cyan hover:underline; }
+}
