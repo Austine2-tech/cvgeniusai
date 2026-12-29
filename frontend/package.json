@@ -10,6 +10,9 @@
   },
   "dependencies": {
     "@neon/auth": "^0.10.0",
+    "@neslinesli93/qpdf-wasm": "^0.3.1",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

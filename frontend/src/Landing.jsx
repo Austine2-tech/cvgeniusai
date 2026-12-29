@@ -4,6 +4,7 @@ const features = [
   ['Guided steps', 'Answer a few short sections instead of staring at a blank page.'],
   ['AI wording help', 'Tightens your summary and bullet points using only the facts you typed.'],
   ['ATS-friendly PDF', 'One clean column with standard headings that screening software can read.'],
+  ['PDF tools', 'Preview, merge, split, compress or unlock PDFs without uploading them.'],
 ];
 const steps = ['Create a free account', 'Fill in your details', 'Improve the wording', 'Download your PDF'];
 
@@ -33,7 +34,7 @@ export default function Landing({ onStart, onSignIn }) {
           ))}
         </div>
       </section>
-      <section className="wrap grid gap-4 py-8 md:grid-cols-3">
+      <section className="wrap grid gap-4 py-8 sm:grid-cols-2 lg:grid-cols-4">
         {features.map(([title, text]) => (
           <article key={title} className="card">
             <h3 className="text-lg font-bold">{title}</h3>

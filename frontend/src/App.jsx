@@ -1,8 +1,11 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { authClient } from './neon.js';
 import Auth from './Auth.jsx';
 import Builder from './Builder.jsx';
 import Landing from './Landing.jsx';
+
+// Loaded only when opened: the PDF libraries are large.
+const PdfTools = lazy(() => import('./PdfTools.jsx'));
 
 function Shell({ actions, children }) {
   return (
@@ -22,6 +25,23 @@ function Shell({ actions, children }) {
   );
 }
 
+function Workspace({ user }) {
+  const [tab, setTab] = useState('cv');
+  return (
+    <>
+      <nav aria-label="Sections" className="wrap flex gap-6 border-b border-white/10 pt-3">
+        {[['cv', 'CV builder'], ['pdf', 'PDF tools']].map(([key, label]) => (
+          <button key={key} type="button" aria-current={tab === key ? 'page' : undefined} onClick={() => setTab(key)}
+            className={`border-b-2 pb-2 text-sm font-semibold ${tab === key ? 'border-brand-cyan text-white' : 'border-transparent text-slate-400'}`}>
+            {label}
+          </button>
+        ))}
+      </nav>
+      {tab === 'cv' ? <Builder user={user} /> : <Suspense fallback={<p className="wrap py-10 text-slate-400">Loading...</p>}><PdfTools /></Suspense>}
+    </>
+  );
+}
+
 function Account() {
   const { data, isPending } = authClient.useSession();
   const [screen, setScreen] = useState(null); // null = landing, or 'login' / 'register'
@@ -34,7 +54,7 @@ function Account() {
         <span className="hidden text-sm text-slate-400 sm:block">{data.user.email}</span>
         <button className="btn-ghost" onClick={async () => { await authClient.signOut(); setScreen(null); }}>Sign out</button>
       </>}>
-        <Builder key={data.user.id} user={data.user} />
+        <Workspace key={data.user.id} user={data.user} />
       </Shell>
     );
   }
