@@ -16,11 +16,11 @@ services:
       - key: AI_API_KEY
         sync: false
       - key: AI_MODEL
-        sync: false            # e.g. gpt-4o-mini or gemini-3.5-flash-lite
+        sync: false            # must match the key: gpt-4o-mini (OpenAI) or gemini-3.5-flash-lite (Gemini)
       - key: FRONTEND_URL
         sync: false            # your frontend address, e.g. https://cvgenius-web.onrender.com
       - key: AI_BASE_URL
-        sync: false            # leave empty for OpenAI
+        sync: false            # OpenAI: https://api.openai.com/v1 | Gemini: https://generativelanguage.googleapis.com/v1beta/openai
       - key: DATABASE_URL
         sync: false            # Neon pooled connection string
       - key: PAYLOR_API_KEY
