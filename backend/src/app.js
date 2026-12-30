@@ -17,7 +17,7 @@ export function createApp({ verifyUser, ai, frontendUrl, trustProxy, store, payl
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_req, res) =>
-    res.json({ ok: true, authConfigured: Boolean(verifyUser), aiConfigured: Boolean(ai), dbConfigured: Boolean(store), paymentsConfigured: Boolean(paylor), mailConfigured: Boolean(sendMail) }));
+    res.json({ ok: true, authConfigured: Boolean(verifyUser), aiConfigured: Boolean(ai), dbConfigured: Boolean(store), paymentsConfigured: Boolean(paylor), mailConfigured: Boolean(sendMail), allowedWebsite: frontendUrl }));
 
   const auth = async (req, res, next) => {
     try {

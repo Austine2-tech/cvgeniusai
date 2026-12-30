@@ -11,7 +11,7 @@ async function send(path, { method, json, pdf } = {}) {
       body: json ? JSON.stringify(json) : pdf,
     });
   } catch {
-    throw new Error('Cannot reach the server. Check your connection and that the API is running.');
+    throw new Error(`Cannot reach the server at ${API}. Check your connection and that the API is running.`);
   }
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Request failed.');
   return res;
