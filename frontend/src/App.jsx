@@ -1,11 +1,7 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { authClient } from './neon.js';
 import Auth from './Auth.jsx';
-import Builder from './Builder.jsx';
 import Dashboard from './Dashboard.jsx';
-import Templates from './Templates.jsx';
-import { openSavedCv } from './cvForm.js';
-import { draftKey, loadDraft } from './Builder.jsx';
 import Landing from './Landing.jsx';
 
 // Loaded only when opened: the PDF libraries are large.
@@ -25,19 +21,18 @@ function Shell({ actions, children }) {
         </div>
       </header>
       <main className="flex-1">{children}</main>
-      <footer className="border-t border-white/10 py-6 text-center text-sm text-slate-500">CVGenius AI. Read your CV carefully before you send it.</footer>
+      <footer className="border-t border-white/10 py-6 text-center text-sm text-slate-500">CVGenius AI. PDF editor and converter.</footer>
     </div>
   );
 }
 
-const VIEWS = [['home', 'Dashboard'], ['cv', 'CV Builder'], ['templates', 'CV Templates'], ['studio', 'PDF Studio'], ['documents', 'My Documents']];
+const VIEWS = [['home', 'Dashboard'], ['studio', 'PDF Studio'], ['documents', 'My Documents']];
 const fromHash = () => VIEWS.find(([k]) => `#${k}` === window.location.hash)?.[0] || 'home';
 
 function Workspace({ user }) {
   const [view, setView] = useState(fromHash);
   const [documentId, setDocumentId] = useState(null);
   const [visit, setVisit] = useState(0);
-  const [error, setError] = useState('');
   const dirty = useRef(false);
 
   const leave = () => !dirty.current || window.confirm('You have unsaved PDF changes. Leave anyway?');
@@ -47,22 +42,12 @@ function Workspace({ user }) {
     if (fromHash() !== next) window.history.pushState(null, '', `#${next}`);
     window.scrollTo(0, 0);
   };
-  const go = async (next, id) => {
-    if (!leave()) return;
-    setError('');
-    try { if (next === 'cv' && id) await openSavedCv(user, id); } catch (e) { setError(e.message); return; }
-    show(next, id);
-  };
+  const go = (next, id) => { if (leave()) show(next, id); };
   useEffect(() => {
     const back = () => { if (leave()) show(fromHash()); else window.history.forward(); };
     window.addEventListener('popstate', back);
     return () => window.removeEventListener('popstate', back);
   }, []);
-
-  const useTemplate = (template) => {
-    try { localStorage.setItem(draftKey(user), JSON.stringify({ ...loadDraft(draftKey(user)), template })); } catch { /* storage blocked */ }
-    go('cv');
-  };
 
   return (
     <>
@@ -74,12 +59,9 @@ function Workspace({ user }) {
           </button>
         ))}
       </nav>
-      {error && <p role="alert" className="wrap pt-3 text-sm text-rose-300">{error}</p>}
       <div key={`${view}-${visit}`} className="animate-rise">
         <Suspense fallback={<p className="wrap py-10 text-slate-400">Loading...</p>}>
           {view === 'home' && <Dashboard user={user} go={go} />}
-          {view === 'cv' && <Builder user={user} />}
-          {view === 'templates' && <Templates use={useTemplate} />}
           {view === 'studio' && <Studio documentId={documentId} onDirty={(d) => { dirty.current = d; }} />}
           {view === 'documents' && <Documents open={go} />}
         </Suspense>

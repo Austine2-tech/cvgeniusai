@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { authClient } from './neon.js';
 
 const TITLES = {
-  login: ['Welcome back', 'Sign in to continue your CV.', 'Sign in'],
+  login: ['Welcome back', 'Sign in to continue to your documents.', 'Sign in'],
   register: ['Create your account', 'It takes less than a minute.', 'Create account'],
   verify: ['Check your email', 'Enter the code we sent to confirm your address.', 'Confirm email'],
   forgot: ['Reset your password', 'We will email you a code.', 'Send code'],

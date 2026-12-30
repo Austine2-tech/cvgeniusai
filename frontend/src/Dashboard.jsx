@@ -1,8 +1,6 @@
 import React from 'react';
 
 const MODULES = [
-  ['cv', 'CV Builder', 'Answer a few questions, let AI help with the wording and download a finished CV.', 'M4 4h11l5 5v11H4z M14 4v6h6 M8 13h8 M8 17h5'],
-  ['templates', 'CV Templates', 'Choose a clean, screening-friendly design and apply it to your CV.', 'M4 4h7v16H4z M13 4h7v7h-7z M13 13h7v7h-7z'],
   ['studio', 'PDF Studio', 'Edit text, sign, annotate, arrange pages and convert files.', 'M4 20l4-1L19 8l-3-3L5 16z M13 8l3 3'],
   ['documents', 'My Documents', 'Open, rename, download and continue your saved work.', 'M3 6h6l2 2h10v12H3z'],
 ];

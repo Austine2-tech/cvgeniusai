@@ -7,8 +7,6 @@ import { PDFDocument } from 'pdf-lib';
 import { createApp } from '../src/app.js';
 import { createStore } from '../src/store.js';
 import { createPaylor, normalisePhone } from '../src/paylor.js';
-import { checkReview } from '../src/review.js';
-import { clean } from '../src/cv.js';
 
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
@@ -46,16 +44,17 @@ async function samplePdf() {
 const upload = async (call, bytes, query = '') => (await (await call(`/documents/pdf?name=test.pdf${query}`, { body: bytes, type: 'application/pdf' })).json()).id;
 
 test('documents are private to their owner', async () => {
-  const { call, server } = await setup();
+  const { db, call, server } = await setup();
   try {
     const id = await upload(call, await samplePdf());
     for (const path of [`/documents/${id}`, `/documents/${id}/file`, `/documents/${id}/source`]) assert.equal((await call(path, { token: 'b' })).status, 404);
     assert.equal((await call(`/documents/${id}`, { token: 'b', method: 'DELETE' })).status, 404);
     assert.equal((await (await call('/documents', { token: 'b' })).json()).documents.length, 0);
-    const cv = await (await call('/documents/cv', { body: { name: 'My CV', template: 'classic', form: { name: 'A', email: 'a@b.c', skills: 'x, y', experience: [{ title: 'T', bullets: 'one\ntwo' }] } } })).json();
-    assert.equal((await call(`/documents/${cv.id}/file`)).status, 200);
+    // A CV saved by the removed builder stays in the database but is no longer shown or opened.
+    const old = (await db.query("insert into documents (user_id, name, kind) values ($1, 'My CV', 'cv') returning id", [A])).rows[0];
+    assert.equal((await call(`/documents/${old.id}`)).status, 404);
     assert.equal((await call(`/documents/${id}`, { method: 'PATCH', body: { name: 'New' } })).status, 200);
-    assert.equal((await (await call('/documents')).json()).documents.length, 2);
+    assert.equal((await (await call('/documents')).json()).documents.length, 1);
     assert.equal((await call(`/documents/${id}`, { method: 'DELETE' })).status, 200);
   } finally { server.close(); }
 });
@@ -123,15 +122,4 @@ test('rejects bad uploads and phone numbers', async () => {
     assert.equal(normalisePhone('+254 712-345678'), '254712345678');
     assert.equal(normalisePhone('12345'), null);
   } finally { server.close(); }
-});
-
-test('AI suggestions are limited to real fields and known numbers', () => {
-  const cv = clean({ name: 'A', email: 'a@b.c', summary: 'helper', experience: [{ title: 'T', bullets: ['did work'] }] });
-  const out = checkReview(cv, { suggestions: [
-    { path: 'summary', after: 'Helpful assistant', reason: 'clearer' },
-    { path: 'experience.0.bullets.0', after: 'Served 500 people' },
-    { path: 'name', after: 'B' },
-  ] });
-  assert.deepEqual(out.suggestions.map((s) => s.path), ['summary']);
-  assert.ok(out.missing.includes('Skills'));
 });

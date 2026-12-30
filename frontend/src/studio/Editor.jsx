@@ -202,7 +202,7 @@ export default function Editor({ initial, onDirty }) {
     return (
       <section className="card mx-auto max-w-lg space-y-3">
         <h2 className="text-xl font-bold">PDF editor</h2>
-        <p className="text-sm text-slate-400">Upload a CV or any other PDF. You can change its text, sign it, mark it up and rearrange its pages.</p>
+        <p className="text-sm text-slate-400">Upload a PDF. You can change its text, sign it, mark it up and rearrange its pages.</p>
         {busy === 'open' ? <p className="animate-pulse text-slate-400">Opening...</p> : upload}
         {message && <p role="alert" className="text-sm text-amber-300">{message}</p>}
       </section>

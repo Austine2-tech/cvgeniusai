@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://cvgenius-web.onrender.com/sitemap.xml
