@@ -64,8 +64,9 @@ function Viewer({ file }) {
   );
 }
 
-export default function PdfTools() {
-  const [tool, setTool] = useState('preview');
+// `only` shows a single tool, for use as a PDF Studio tab.
+export default function PdfTools({ only }) {
+  const [tool, setTool] = useState(only || 'preview');
   const [files, setFiles] = useState([]);
   const [range, setRange] = useState('');
   const [password, setPassword] = useState('');
@@ -133,15 +134,15 @@ export default function PdfTools() {
   const ready = many ? files.length > 1 : Boolean(file) && (tool !== 'unlock' || password) && (tool !== 'split' || range);
 
   return (
-    <div className="wrap max-w-3xl space-y-4 py-6">
-      <nav aria-label="PDF tools" className="flex flex-wrap gap-2">
+    <div className="mx-auto max-w-3xl space-y-4">
+      {!only && <nav aria-label="PDF tools" className="flex flex-wrap gap-2">
         {Object.entries(TOOLS).map(([key, [label]]) => (
           <button key={key} type="button" aria-pressed={tool === key} onClick={() => choose(key)} disabled={busy}
             className={`rounded-full px-3 py-1.5 text-sm font-medium ${tool === key ? 'bg-brand-gradient text-white' : 'bg-white/5 text-slate-400 hover:text-white'}`}>
             {label}
           </button>
         ))}
-      </nav>
+      </nav>}
       <section className="card space-y-4">
         <div>
           <h2 className="text-xl font-bold">{TOOLS[tool][0]}</h2>

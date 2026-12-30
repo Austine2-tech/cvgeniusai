@@ -9,8 +9,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@embedpdf/pdfium": "^2.15.1",
     "@neon/auth": "^0.10.0",
     "@neslinesli93/qpdf-wasm": "^0.3.1",
+    "docx": "^9.22.0",
+    "mammoth": "^1.13.1",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^4.10.38",
     "react": "^18.3.1",

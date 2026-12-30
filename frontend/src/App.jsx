@@ -1,11 +1,16 @@
-import React, { lazy, Suspense, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { authClient } from './neon.js';
 import Auth from './Auth.jsx';
 import Builder from './Builder.jsx';
+import Dashboard from './Dashboard.jsx';
+import Templates from './Templates.jsx';
+import { openSavedCv } from './cvForm.js';
+import { draftKey, loadDraft } from './Builder.jsx';
 import Landing from './Landing.jsx';
 
 // Loaded only when opened: the PDF libraries are large.
-const PdfTools = lazy(() => import('./PdfTools.jsx'));
+const Studio = lazy(() => import('./Studio.jsx'));
+const Documents = lazy(() => import('./Documents.jsx'));
 
 function Shell({ actions, children }) {
   return (
@@ -25,19 +30,60 @@ function Shell({ actions, children }) {
   );
 }
 
+const VIEWS = [['home', 'Dashboard'], ['cv', 'CV Builder'], ['templates', 'CV Templates'], ['studio', 'PDF Studio'], ['documents', 'My Documents']];
+const fromHash = () => VIEWS.find(([k]) => `#${k}` === window.location.hash)?.[0] || 'home';
+
 function Workspace({ user }) {
-  const [tab, setTab] = useState('cv');
+  const [view, setView] = useState(fromHash);
+  const [documentId, setDocumentId] = useState(null);
+  const [visit, setVisit] = useState(0);
+  const [error, setError] = useState('');
+  const dirty = useRef(false);
+
+  const leave = () => !dirty.current || window.confirm('You have unsaved PDF changes. Leave anyway?');
+  const show = (next, id = null) => {
+    dirty.current = false;
+    setView(next); setDocumentId(id); setVisit((n) => n + 1);
+    if (fromHash() !== next) window.history.pushState(null, '', `#${next}`);
+    window.scrollTo(0, 0);
+  };
+  const go = async (next, id) => {
+    if (!leave()) return;
+    setError('');
+    try { if (next === 'cv' && id) await openSavedCv(user, id); } catch (e) { setError(e.message); return; }
+    show(next, id);
+  };
+  useEffect(() => {
+    const back = () => { if (leave()) show(fromHash()); else window.history.forward(); };
+    window.addEventListener('popstate', back);
+    return () => window.removeEventListener('popstate', back);
+  }, []);
+
+  const useTemplate = (template) => {
+    try { localStorage.setItem(draftKey(user), JSON.stringify({ ...loadDraft(draftKey(user)), template })); } catch { /* storage blocked */ }
+    go('cv');
+  };
+
   return (
     <>
-      <nav aria-label="Sections" className="wrap flex gap-6 border-b border-white/10 pt-3">
-        {[['cv', 'CV builder'], ['pdf', 'PDF tools']].map(([key, label]) => (
-          <button key={key} type="button" aria-current={tab === key ? 'page' : undefined} onClick={() => setTab(key)}
-            className={`border-b-2 pb-2 text-sm font-semibold ${tab === key ? 'border-brand-cyan text-white' : 'border-transparent text-slate-400'}`}>
+      <nav aria-label="Sections" className="wrap flex gap-5 overflow-x-auto border-b border-white/10 pt-3">
+        {VIEWS.map(([key, label]) => (
+          <button key={key} type="button" aria-current={view === key ? 'page' : undefined} onClick={() => key !== view && go(key)}
+            className={`whitespace-nowrap border-b-2 pb-2 text-sm font-semibold transition ${view === key ? 'border-brand-cyan text-white' : 'border-transparent text-slate-400 hover:text-white'}`}>
             {label}
           </button>
         ))}
       </nav>
-      {tab === 'cv' ? <Builder user={user} /> : <Suspense fallback={<p className="wrap py-10 text-slate-400">Loading...</p>}><PdfTools /></Suspense>}
+      {error && <p role="alert" className="wrap pt-3 text-sm text-rose-300">{error}</p>}
+      <div key={`${view}-${visit}`} className="animate-rise">
+        <Suspense fallback={<p className="wrap py-10 text-slate-400">Loading...</p>}>
+          {view === 'home' && <Dashboard user={user} go={go} />}
+          {view === 'cv' && <Builder user={user} />}
+          {view === 'templates' && <Templates use={useTemplate} />}
+          {view === 'studio' && <Studio documentId={documentId} onDirty={(d) => { dirty.current = d; }} />}
+          {view === 'documents' && <Documents open={go} />}
+        </Suspense>
+      </div>
     </>
   );
 }

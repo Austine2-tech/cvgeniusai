@@ -3,9 +3,10 @@
 services:
   - type: web
     name: cvgenius-api
-    runtime: docker
+    runtime: node
     rootDir: backend
-    dockerfilePath: ./Dockerfile
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
     healthCheckPath: /api/health
     envVars:
       - key: TRUST_PROXY
@@ -18,7 +19,18 @@ services:
         value: gpt-4o-mini
       - key: FRONTEND_URL
         sync: false            # your frontend address, e.g. https://cvgenius-web.onrender.com
-      # Add the MPESA_* values here later, when you have a Paybill or Till.
+      - key: AI_BASE_URL
+        sync: false            # leave empty for OpenAI
+      - key: DATABASE_URL
+        sync: false            # Neon pooled connection string
+      - key: PAYLOR_API_KEY
+        sync: false
+      - key: PAYLOR_CHANNEL_ID
+        sync: false
+      - key: PAYLOR_WEBHOOK_SECRET
+        sync: false
+      - key: PUBLIC_API_URL
+        sync: false            # this API's own address, used for the Paylor webhook
 
   - type: web
     name: cvgenius-web

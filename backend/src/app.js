@@ -3,15 +3,19 @@ import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import { clean, buildPrompt, merge } from './cv.js';
 import { renderPdf } from './pdf.js';
+import { documentRoutes, webhookRoute } from './documents.js';
+import { buildReviewPrompt, checkReview } from './review.js';
 
-export function createApp({ verifyUser, ai, frontendUrl, trustProxy }) {
+export function createApp({ verifyUser, ai, frontendUrl, trustProxy, store, paylor }) {
   const app = express();
   if (trustProxy) app.set('trust proxy', 1);
   app.use(cors({ origin: frontendUrl }));
+  // Before the JSON parser: the signature is checked against the exact bytes received.
+  app.post('/api/webhooks/paylor', ...webhookRoute({ store, paylor }));
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_req, res) =>
-    res.json({ ok: true, authConfigured: Boolean(verifyUser), aiConfigured: Boolean(ai) }));
+    res.json({ ok: true, authConfigured: Boolean(verifyUser), aiConfigured: Boolean(ai), dbConfigured: Boolean(store), paymentsConfigured: Boolean(paylor) }));
 
   const auth = async (req, res, next) => {
     try {
@@ -40,7 +44,26 @@ export function createApp({ verifyUser, ai, frontendUrl, trustProxy }) {
 
   app.post('/api/pdf', auth, validate, (req, res) => {
     res.type('application/pdf').attachment('cv.pdf');
-    renderPdf(req.cv, res);
+    renderPdf(req.cv, res, req.body.template);
+  });
+
+  app.post('/api/review', auth, limit, validate, async (req, res) => {
+    if (!ai) return res.status(503).json({ error: 'AI is not set up on the server yet.' });
+    const instruction = typeof req.body.instruction === 'string' ? req.body.instruction.slice(0, 500) : '';
+    const focus = typeof req.body.focus === 'string' ? req.body.focus.slice(0, 40) : '';
+    try {
+      res.json(checkReview(req.cv, await ai(buildReviewPrompt(req.cv, instruction, focus)), instruction, focus));
+    } catch (err) {
+      console.error(err.message);
+      res.status(502).json({ error: 'The AI did not answer. Your CV is unchanged; try again.' });
+    }
+  });
+
+  app.use('/api', documentRoutes({ store, paylor, auth }));
+  app.use((err, _req, res, _next) => {
+    if (err.type === 'entity.too.large') return res.status(413).json({ error: 'That file is too large (10 MB maximum).' });
+    console.error(err.message);
+    return res.status(500).json({ error: 'Something went wrong on the server.' });
   });
   return app;
 }
