@@ -15,10 +15,12 @@ export default {
         'brand-gradient': 'linear-gradient(135deg, #8b5cf6 0%, #3b82f6 100%)',
       },
       keyframes: {
+        rise: { from: { opacity: 0, transform: 'translateY(10px)' }, to: { opacity: 1, transform: 'none' } },
         float: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-16px)' } },
         pulseGlow: { '0%,100%': { opacity: 0.4 }, '50%': { opacity: 0.8 } },
       },
       animation: {
+        rise: 'rise 0.4s ease-out both',
         float: 'float 6s ease-in-out infinite',
         pulseGlow: 'pulseGlow 4s ease-in-out infinite',
       },

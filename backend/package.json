@@ -13,9 +13,14 @@
     "express": "^4.21.0",
     "express-rate-limit": "^7.4.0",
     "jose": "^6.3.1",
-    "pdfkit": "^0.15.0"
+    "pdf-lib": "^1.17.1",
+    "pdfkit": "^0.15.0",
+    "pg": "^8.23.1"
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4"
   }
 }
