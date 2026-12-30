@@ -16,7 +16,7 @@ services:
       - key: AI_API_KEY
         sync: false
       - key: AI_MODEL
-        value: gpt-4o-mini
+        sync: false            # e.g. gpt-4o-mini or gemini-3.5-flash-lite
       - key: FRONTEND_URL
         sync: false            # your frontend address, e.g. https://cvgenius-web.onrender.com
       - key: AI_BASE_URL
@@ -32,7 +32,7 @@ services:
       - key: SMTP_HOST
         sync: false            # e.g. smtp.gmail.com
       - key: SMTP_PORT
-        value: "587"
+        value: "2525"          # free Render services block 25, 465 and 587
       - key: SMTP_USER
         sync: false
       - key: SMTP_PASS
