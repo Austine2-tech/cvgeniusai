@@ -92,7 +92,10 @@ function Account() {
   const { data, isPending } = authClient.useSession();
   const [screen, setScreen] = useState(null); // null = landing, or 'login' / 'register'
 
-  if (isPending) return <Shell><p className="wrap py-20 text-center text-slate-400">Loading...</p></Shell>;
+  // Only the first check shows "Loading": later re-checks must not wipe a half-finished sign-up or reset form.
+  const checked = useRef(false);
+  if (!isPending) checked.current = true;
+  if (isPending && !checked.current) return <Shell><p className="wrap py-20 text-center text-slate-400">Loading...</p></Shell>;
 
   if (data?.user) {
     return (
