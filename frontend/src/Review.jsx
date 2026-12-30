@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { api } from './api.js';
 
 export const where = (path, form) => {
-  const m = /^experience\.(\d+)\.bullets\.(\d+)$/.exec(path);
-  return m ? `${form.experience[m[1]]?.title || `Role ${+m[1] + 1}`}, point ${+m[2] + 1}` : 'Summary';
+  const m = /^experience\.(\d+)\.bullets(?:\.(\d+))?$/.exec(path);
+  if (!m) return 'Summary';
+  const role = form.experience[m[1]]?.title || `Role ${+m[1] + 1}`;
+  return m[2] === undefined ? `${role}, all points` : `${role}, point ${+m[2] + 1}`;
 };
 
 /** Suggestions are shown first; the CV only changes when one is accepted. */
@@ -26,6 +28,18 @@ export default function Review({ form, cv, onApply, onUndo, canUndo }) {
     try { setResult(await api('/review', { json: { ...cv, instruction, focus } })); } catch (e) { setError(e.message); }
     setBusy(false);
   }
+  // A full first draft (summary and points), offered as suggestions like any other change.
+  async function generate() {
+    setBusy(true); setError('');
+    try {
+      const { cv: draft } = await api('/generate', { json: cv });
+      const changes = [['summary', cv.summary, draft.summary],
+        ...cv.experience.map((j, i) => [`experience.${i}.bullets`, j.bullets.join('\n'), (draft.experience[i]?.bullets || []).join('\n')])];
+      setResult({ missing: [], ats: [], suggestions: changes.filter(([, before, after]) => after && after !== before)
+        .map(([path, before, after]) => ({ path, before, after })) });
+    } catch (e) { setError(e.message); }
+    setBusy(false);
+  }
   const drop = (items) => setResult({ ...result, suggestions: result.suggestions.filter((s) => !items.includes(s)) });
   const accept = (items) => { onApply(items); drop(items); };
 
@@ -41,7 +55,8 @@ export default function Review({ form, cv, onApply, onUndo, canUndo }) {
         <input className="input" maxLength={500} placeholder="For example: sound more confident, aim it at a bank job" value={instruction} onChange={(e) => setInstruction(e.target.value)} />
       </label>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn-primary" disabled={busy} onClick={ask}>{busy ? 'Reviewing...' : 'Get suggestions'}</button>
+        <button type="button" className="btn-primary" disabled={busy} onClick={ask}>{busy ? 'Working...' : 'Get suggestions'}</button>
+        <button type="button" className="btn-ghost" disabled={busy} onClick={generate}>Generate wording with AI</button>
         {canUndo && <button type="button" className="btn-ghost" onClick={onUndo}>Undo last accept</button>}
       </div>
       <p className="text-xs text-slate-400">Free. Your CV does not change until you accept a suggestion.</p>
@@ -52,8 +67,8 @@ export default function Review({ form, cv, onApply, onUndo, canUndo }) {
         {result.suggestions.map((s) => (
           <div key={s.path} className="space-y-1 rounded-lg border border-white/10 bg-navy-950 p-3 text-sm">
             <p className="text-xs font-semibold uppercase text-slate-500">{where(s.path, form)}</p>
-            <p className="text-slate-500 line-through">{s.before}</p>
-            <p className="text-white">{s.after}</p>
+            <p className="whitespace-pre-line text-slate-500 line-through">{s.before}</p>
+            <p className="whitespace-pre-line text-white">{s.after}</p>
             {s.reason && <p className="text-xs text-slate-400">{s.reason}</p>}
             <div className="flex gap-3">
               <button type="button" className="link" onClick={() => accept([s])}>Accept</button>

@@ -75,6 +75,8 @@ export default function Builder({ user }) {
     const roles = filled.map((j) => ({ ...j, lines: split(j.bullets, '\n') }));
     let { summary } = form;
     for (const c of changes) {
+      const all = /^experience\.(\d+)\.bullets$/.exec(c.path);
+      if (all) { roles[all[1]].lines = c.after.split('\n'); continue; }
       const m = /^experience\.(\d+)\.bullets\.(\d+)$/.exec(c.path);
       if (m) roles[m[1]].lines[m[2]] = c.after; else summary = c.after;
     }
