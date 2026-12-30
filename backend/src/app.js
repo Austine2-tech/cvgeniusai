@@ -5,17 +5,19 @@ import { clean, buildPrompt, merge } from './cv.js';
 import { renderPdf } from './pdf.js';
 import { documentRoutes, webhookRoute } from './documents.js';
 import { buildReviewPrompt, checkReview } from './review.js';
+import { authMailRoute } from './mail.js';
 
-export function createApp({ verifyUser, ai, frontendUrl, trustProxy, store, paylor }) {
+export function createApp({ verifyUser, ai, frontendUrl, trustProxy, store, paylor, sendMail, verifyNeon }) {
   const app = express();
   if (trustProxy) app.set('trust proxy', 1);
   app.use(cors({ origin: frontendUrl }));
   // Before the JSON parser: the signature is checked against the exact bytes received.
   app.post('/api/webhooks/paylor', ...webhookRoute({ store, paylor }));
+  app.post('/api/webhooks/neon-auth', ...authMailRoute({ sendMail, verifyNeon }));
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_req, res) =>
-    res.json({ ok: true, authConfigured: Boolean(verifyUser), aiConfigured: Boolean(ai), dbConfigured: Boolean(store), paymentsConfigured: Boolean(paylor) }));
+    res.json({ ok: true, authConfigured: Boolean(verifyUser), aiConfigured: Boolean(ai), dbConfigured: Boolean(store), paymentsConfigured: Boolean(paylor), mailConfigured: Boolean(sendMail) }));
 
   const auth = async (req, res, next) => {
     try {

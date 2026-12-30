@@ -20,6 +20,14 @@ CV builder with free AI review, CV templates, a PDF Studio (edit, sign, annotate
 4. **AI:** any OpenAI-compatible provider (`AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`).
 5. **Paylor:** set `PAYLOR_API_KEY` and `PAYLOR_CHANNEL_ID`.
 
+## Email codes (Nodemailer)
+Neon Auth creates sign-up and password reset codes. To send them from your own address:
+1. Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `MAIL_FROM` on the API.
+2. After the API is deployed, in Neon go to Settings -> Better Auth -> Webhooks: URL `<your API address>/api/webhooks/neon-auth`, event `send.otp` only.
+3. To require a code at sign-up, turn on "Verify at Sign-up" with "Verification code".
+
+Without the webhook, Neon sends the codes from its own shared address, which is for testing only. Once it is on, codes are only delivered while your API is reachable.
+
 ## Paylor webhook
 - URL: `<your API address>/api/webhooks/paylor`
 - Events: `payment.success`, `payment.failed`, `transaction.updated`
