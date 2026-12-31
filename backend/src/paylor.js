@@ -16,7 +16,7 @@ export function createPaylor({ apiKey, channelId, webhookSecret, callbackUrl, ba
     stkPush: async ({ phone, amount, reference }) => {
       const body = await call('/merchants/payments/stk-push', {
         method: 'POST', headers: { 'Idempotency-Key': reference },
-        body: JSON.stringify({ phone, amount, reference, description: 'CVGeniusAI clean PDF',
+        body: JSON.stringify({ phone, amount, reference, description: 'GazaDev PDF clean download',
           ...(channelId && { channelId }), ...(callbackUrl && { callbackUrl }) }),
       });
       return body.transactionId;

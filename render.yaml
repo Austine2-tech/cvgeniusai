@@ -32,7 +32,7 @@ services:
       - key: SMTP_PASS
         sync: false
       - key: MAIL_FROM
-        sync: false            # e.g. CVGenius AI <you@example.com>
+        sync: false            # e.g. GazaDev PDF <you@example.com>
       - key: PUBLIC_API_URL
         sync: false            # this API's own address, used for the Paylor webhook
 
