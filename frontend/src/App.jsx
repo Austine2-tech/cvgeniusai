@@ -21,7 +21,13 @@ function Shell({ actions, children }) {
         </div>
       </header>
       <main className="flex-1">{children}</main>
-      <footer className="border-t border-white/10 py-6 text-center text-sm text-slate-500">GazaDev PDF. PDF editor and converter.</footer>
+      <footer className="border-t border-white/10 py-6 text-center text-sm text-slate-500">
+        <p>GazaDev PDF. PDF editor and converter.</p>
+        {/* New tab, so unsaved PDF work is not lost. */}
+        <nav aria-label="About" className="mt-2 flex justify-center gap-5">
+          {['privacy', 'terms', 'contact'].map((p) => <a key={p} className="capitalize hover:text-white" href={`/${p}.html`} target="_blank" rel="noopener">{p}</a>)}
+        </nav>
+      </footer>
     </div>
   );
 }

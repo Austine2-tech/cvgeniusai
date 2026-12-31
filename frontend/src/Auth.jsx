@@ -90,6 +90,7 @@ export default function Auth({ initialMode = 'login' }) {
           </label>
         )}
         {message && <p role="alert" className="rounded-lg bg-amber-400/10 p-3 text-sm text-amber-300">{message}</p>}
+        {mode === 'register' && <p className="text-xs text-slate-400">By creating an account you agree to the <a className="underline" href="/terms.html" target="_blank" rel="noopener">Terms</a> and <a className="underline" href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>}
         <button className="btn-primary w-full" disabled={busy}>{busy ? 'Please wait...' : action}</button>
         <div className="flex flex-col items-center gap-2">
           {mode === 'login' && <>{link('Forgot your password?', () => go('forgot'))}{link('New here? Create an account', () => go('register'))}</>}
