@@ -11,10 +11,10 @@ export default function Studio({ documentId, onDirty }) {
   return (
     <div className="mx-auto w-full max-w-7xl px-3 py-5 sm:px-6">
       <h1 className="text-2xl font-extrabold">PDF Studio</h1>
-      <nav aria-label="PDF Studio tools" className="my-3 flex gap-5 overflow-x-auto border-b border-white/10">
+      <nav aria-label="PDF Studio tools" className="my-3 flex flex-wrap gap-2 border-b border-white/10 pb-3 sm:flex-nowrap sm:gap-5 sm:overflow-x-auto sm:pb-0">
         {TABS.map(([key, label]) => (
           <button key={key} type="button" aria-current={tab === key ? 'page' : undefined} onClick={() => setTab(key)}
-            className={`whitespace-nowrap border-b-2 pb-2 text-sm font-semibold ${tab === key ? 'border-brand-cyan text-white' : 'border-transparent text-slate-400'}`}>{label}</button>
+            className={`min-h-11 whitespace-nowrap rounded-full border px-3 text-sm font-semibold transition sm:min-h-0 sm:rounded-none sm:border-0 sm:border-b-2 sm:px-1 sm:pb-2 ${tab === key ? 'border-brand-cyan bg-brand-gradient text-white sm:bg-none' : 'border-white/15 text-slate-300 hover:text-white sm:border-transparent sm:text-slate-400'}`}>{label}</button>
         ))}
       </nav>
       {/* The editor stays mounted so work is not lost when another tab is opened. */}
