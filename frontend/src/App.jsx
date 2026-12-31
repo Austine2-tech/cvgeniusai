@@ -8,16 +8,17 @@ import Landing from './Landing.jsx';
 const Studio = lazy(() => import('./Studio.jsx'));
 const Documents = lazy(() => import('./Documents.jsx'));
 
-function Shell({ actions, children }) {
+function Shell({ actions, children, onBrand }) {
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-10 border-b border-white/10 bg-navy-950/90 backdrop-blur">
-        <div className="wrap flex h-16 items-center justify-between gap-3">
-          <span className="flex items-center gap-2 font-display text-lg font-extrabold text-white">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-gradient text-sm">GD</span>
-            GazaDev PDF
-          </span>
-          <div className="flex items-center gap-2">{actions}</div>
+      <header className="sticky top-0 z-20 border-b border-white/10 bg-navy-950/90 backdrop-blur">
+        <div className="wrap flex min-h-16 items-center justify-between gap-2 py-2 sm:gap-3">
+          <button type="button" onClick={onBrand} aria-label="GazaDev PDF home"
+            className="flex min-w-0 items-center gap-2 rounded-lg font-display text-base font-extrabold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-cyan sm:text-lg">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-gradient text-sm">GD</span>
+            <span className="truncate">GazaDev PDF</span>
+          </button>
+          <div className="flex shrink-0 items-center gap-2">{actions}</div>
         </div>
       </header>
       <main className="flex-1">{children}</main>
@@ -37,6 +38,7 @@ const fromHash = () => VIEWS.find(([k]) => `#${k}` === window.location.hash)?.[0
 
 function Workspace({ user }) {
   const [view, setView] = useState(fromHash);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [documentId, setDocumentId] = useState(null);
   const [visit, setVisit] = useState(0);
   const dirty = useRef(false);
@@ -44,6 +46,7 @@ function Workspace({ user }) {
   const leave = () => !dirty.current || window.confirm('You have unsaved PDF changes. Leave anyway?');
   const show = (next, id = null) => {
     dirty.current = false;
+    setMenuOpen(false);
     setView(next); setDocumentId(id); setVisit((n) => n + 1);
     if (fromHash() !== next) window.history.pushState(null, '', `#${next}`);
     window.scrollTo(0, 0);
@@ -52,15 +55,39 @@ function Workspace({ user }) {
   useEffect(() => {
     const back = () => { if (leave()) show(fromHash()); else window.history.forward(); };
     window.addEventListener('popstate', back);
-    return () => window.removeEventListener('popstate', back);
+    window.addEventListener('hashchange', back);
+    return () => {
+      window.removeEventListener('popstate', back);
+      window.removeEventListener('hashchange', back);
+    };
   }, []);
 
   return (
     <>
-      <nav aria-label="Sections" className="wrap flex gap-5 overflow-x-auto border-b border-white/10 pt-3">
+      {/* Phone: one clear menu button instead of tabs cut off at the edge. */}
+      <div className="wrap border-b border-white/10 py-3 sm:hidden">
+        <button type="button" aria-expanded={menuOpen} aria-controls="workspace-menu"
+          onClick={() => setMenuOpen((open) => !open)}
+          className="flex min-h-11 w-full items-center justify-between rounded-full border border-white/15 bg-white/5 px-4 text-sm font-semibold text-white">
+          <span>{VIEWS.find(([key]) => key === view)?.[1] || 'Menu'}</span>
+          <span aria-hidden="true" className="text-lg leading-none">{menuOpen ? '×' : '☰'}</span>
+        </button>
+        {menuOpen && (
+          <nav id="workspace-menu" aria-label="Sections" className="mt-2 grid gap-1 rounded-2xl border border-white/10 bg-navy-900 p-2 shadow-xl">
+            {VIEWS.map(([key, label]) => (
+              <button key={key} type="button" aria-current={view === key ? 'page' : undefined}
+                onClick={() => (key === view ? setMenuOpen(false) : go(key))}
+                className={`min-h-11 rounded-xl px-4 text-left text-sm font-semibold transition ${view === key ? 'bg-brand-gradient text-white' : 'text-slate-300 hover:bg-white/5 hover:text-white'}`}>
+                {label}
+              </button>
+            ))}
+          </nav>
+        )}
+      </div>
+      <nav aria-label="Sections" className="wrap hidden gap-5 overflow-x-auto border-b border-white/10 pt-3 sm:flex">
         {VIEWS.map(([key, label]) => (
           <button key={key} type="button" aria-current={view === key ? 'page' : undefined} onClick={() => key !== view && go(key)}
-            className={`whitespace-nowrap border-b-2 pb-2 text-sm font-semibold transition ${view === key ? 'border-brand-cyan text-white' : 'border-transparent text-slate-400 hover:text-white'}`}>
+            className={`min-h-11 whitespace-nowrap border-b-2 px-1 pb-2 text-sm font-semibold transition ${view === key ? 'border-brand-cyan text-white' : 'border-transparent text-slate-400 hover:text-white'}`}>
             {label}
           </button>
         ))}
@@ -87,9 +114,9 @@ function Account() {
 
   if (data?.user) {
     return (
-      <Shell actions={<>
-        <span className="hidden text-sm text-slate-400 sm:block">{data.user.email}</span>
-        <button className="btn-ghost" onClick={async () => { await authClient.signOut(); setScreen(null); }}>Sign out</button>
+      <Shell onBrand={() => { window.location.hash = 'home'; }} actions={<>
+        <span className="hidden max-w-56 truncate text-sm text-slate-400 md:block">{data.user.email}</span>
+        <button className="btn-ghost whitespace-nowrap px-3 sm:px-4" onClick={async () => { await authClient.signOut(); setScreen(null); }}>Sign out</button>
       </>}>
         <Workspace key={data.user.id} user={data.user} />
       </Shell>
@@ -97,9 +124,9 @@ function Account() {
   }
 
   return (
-    <Shell actions={<>
-      {screen && <button className="btn-ghost" onClick={() => setScreen(null)}>Home</button>}
-      {!screen && <button className="btn-ghost" onClick={() => setScreen('login')}>Sign in</button>}
+    <Shell onBrand={() => setScreen(null)} actions={<>
+      {screen && <button className="btn-ghost whitespace-nowrap px-3 sm:px-4" onClick={() => setScreen(null)}>Home</button>}
+      {!screen && <button className="btn-ghost whitespace-nowrap px-3 sm:px-4" onClick={() => setScreen('login')}>Sign in</button>}
     </>}>
       {screen ? <Auth key={screen} initialMode={screen} /> : <Landing onStart={() => setScreen('register')} onSignIn={() => setScreen('login')} />}
     </Shell>
