@@ -179,7 +179,7 @@ export default function PdfTools({ only }) {
         {tool === 'compress' && file && (
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-1" checked={strong} onChange={(e) => setStrong(e.target.checked)} />
-            <span>Strong compression. Pages become pictures, so text cannot be selected or read by screening software. Do not use it on a CV you will submit.</span>
+            <span>Strong compression. Pages become pictures, so text cannot be selected or read by screening software. Do not use it on a document you will submit.</span>
           </label>
         )}
         {tool !== 'preview' && (

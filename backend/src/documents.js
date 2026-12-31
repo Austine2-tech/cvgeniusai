@@ -1,8 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
-import { clean } from './cv.js';
-import { renderPdf, TEMPLATES } from './pdf.js';
 import { watermark, inspectPdf } from './watermark.js';
 import { normalisePhone, outcome } from './paylor.js';
 
@@ -68,14 +66,6 @@ export function documentRoutes({ store, paylor, auth }) {
 
   router.get('/documents', auth, safe(async (req, res) => res.json({ documents: await store.list(req.user.id), price: PRICE_KES, payments: Boolean(paylor) })));
 
-  router.post('/documents/cv', auth, safe(async (req, res) => {
-    const { id, form } = req.body || {};
-    if (!form || typeof form !== 'object' || JSON.stringify(form).length > 60000) return res.status(400).json({ error: 'The CV is missing or too large.' });
-    if (!(await room(req, res, 0, !id))) return undefined;
-    const template = TEMPLATES[req.body.template] ? req.body.template : 'modern';
-    return save(req, res, id, { kind: 'cv', name: title(req.body.name, 'My CV'), template, data: JSON.stringify(form) });
-  }));
-
   router.post('/documents/pdf', auth, express.raw({ type: 'application/pdf', limit: MAX_FILE }), safe(async (req, res) => {
     const file = req.body;
     if (!Buffer.isBuffer(file) || file.subarray(0, 5).toString() !== '%PDF-') return res.status(400).json({ error: 'That is not a PDF file.' });
@@ -96,13 +86,9 @@ export function documentRoutes({ store, paylor, auth }) {
   router.get('/documents/:id/source', auth, need, (req, res) =>
     (req.doc.file ? sendPdf(res, req.doc.file, req.doc.name) : res.status(404).json({ error: 'No file.' })));
 
-  // variant=free (watermarked) or clean (needs a confirmed payment). CVs from the builder are free and unmarked.
+  // variant=free (watermarked) or clean (needs a confirmed payment).
   router.get('/documents/:id/file', auth, need, safe(async (req, res) => {
     const { doc } = req;
-    if (doc.kind === 'cv') {
-      res.type('application/pdf').attachment(`${doc.name}.pdf`);
-      return renderPdf(clean(toCv(doc.data)), res, doc.template);
-    }
     if (req.query.variant === 'clean') {
       if (!doc.paid) return res.status(402).json({ error: `Pay KES ${PRICE_KES} to download without the watermark.` });
       return sendPdf(res, doc.file, `${doc.name.replace(/\.pdf$/i, '')}-clean`);
@@ -136,7 +122,7 @@ export function documentRoutes({ store, paylor, auth }) {
     if (!paylor) return res.status(503).json({ error: 'Payments are not set up yet. The free download still works.' });
     const id = req.body?.documentId;
     const doc = UUID.test(id) ? await store.get(req.user.id, id) : null;
-    if (!doc || doc.kind !== 'pdf') return res.status(404).json({ error: 'Save the PDF first.' });
+    if (!doc) return res.status(404).json({ error: 'Save the PDF first.' });
     const phone = normalisePhone(req.body.phone);
     if (!phone) return res.status(400).json({ error: 'Enter a Safaricom number such as 0712345678.' });
 
@@ -175,13 +161,6 @@ export function documentRoutes({ store, paylor, auth }) {
     return res.json(view(payment));
   }));
   return router;
-}
-
-// Stored CVs keep the form's shape (text areas); the PDF renderer wants lists.
-export function toCv(form = {}) {
-  const split = (v, by) => (typeof v === 'string' ? v.split(by) : v);
-  return { ...form, skills: split(form.skills, ','), certifications: split(form.certifications, '\n'),
-    experience: (form.experience || []).map((j) => ({ ...j, bullets: split(j.bullets, '\n') })) };
 }
 
 export function webhookRoute({ store, paylor }) {

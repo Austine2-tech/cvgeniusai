@@ -1,4 +1,5 @@
 // All database access. `query(sql, params)` resolves to { rows }.
+// Rows of kind 'cv' (from the removed CV builder) are kept, but never listed, opened or counted.
 const LIST = `d.id, d.name, d.kind, d.template, d.file_size as "size", d.pages,
   d.created_at as "createdAt", d.updated_at as "updatedAt", d.free_exported_at as "freeExportedAt",
   exists(select 1 from payments p where p.user_id = d.user_id and p.file_hash = d.file_hash and p.status = 'success') as paid`;
@@ -6,9 +7,9 @@ const LIST = `d.id, d.name, d.kind, d.template, d.file_size as "size", d.pages,
 export function createStore(query) {
   const one = async (sql, params) => (await query(sql, params)).rows[0] ?? null;
   return {
-    list: async (user) => (await query(`select ${LIST} from documents d where d.user_id = $1 order by d.updated_at desc`, [user])).rows,
-    get: (user, id) => one(`select ${LIST}, d.data, d.file, d.file_hash as "fileHash" from documents d where d.user_id = $1 and d.id = $2`, [user, id]),
-    usage: (user) => one(`select count(*)::int as count, coalesce(sum(file_size), 0)::int as bytes from documents where user_id = $1`, [user]),
+    list: async (user) => (await query(`select ${LIST} from documents d where d.user_id = $1 and d.kind = 'pdf' order by d.updated_at desc`, [user])).rows,
+    get: (user, id) => one(`select ${LIST}, d.data, d.file, d.file_hash as "fileHash" from documents d where d.user_id = $1 and d.id = $2 and d.kind = 'pdf'`, [user, id]),
+    usage: (user) => one(`select count(*)::int as count, coalesce(sum(file_size), 0)::int as bytes from documents where user_id = $1 and kind = 'pdf'`, [user]),
     create: (user, d) => one(`insert into documents (user_id, name, kind, template, data, file, file_size, file_hash, pages)
       values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,
       [user, d.name, d.kind, d.template ?? null, d.data ?? null, d.file ?? null, d.file?.length ?? 0, d.fileHash ?? null, d.pages ?? null]),

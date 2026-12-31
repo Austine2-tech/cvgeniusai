@@ -1,24 +1,20 @@
 # CVGenius AI
 
-CV builder with free AI review, CV templates, a PDF Studio (edit, sign, annotate, arrange, convert) and saved documents.
+PDF Studio (edit, sign, annotate, arrange, convert) and saved documents.
 
 ## Modules
-- **CV Builder:** professional or freelancing CV, four templates, AI suggestions you accept one by one, PDF download.
-- **CV Templates:** Classic, Modern, Minimal, Accent.
 - **PDF Studio:** edit existing text; add text, dates, images, signatures, shapes, highlights, comments; rotate, reorder, delete, duplicate, insert and append pages; merge, split, compress, remove a known password; convert between PDF, Word, pictures and text.
-- **My Documents:** saved CVs and PDFs, visible only to their owner.
+- **My Documents:** saved PDFs, visible only to their owner.
 
 ## Downloads and payment
 - Free PDF Studio download: faint "Designed by GazaDev" line on every page.
 - Clean download: KES 30 by M-Pesa STK Push through Paylor. The server unlocks it only after Paylor's signed webhook or status API confirms the amount. A payment covers that exact version of the file.
-- CVs downloaded from the CV Builder are free and not watermarked.
 
 ## Set up
 1. **Neon:** enable Auth on your branch and copy the Auth URL. Add your website address to the trusted domains.
 2. **Database:** run `database/001_documents_and_payments.sql` in the Neon SQL editor (safe to run again).
 3. **Environment:** copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env`, then fill them in.
-4. **AI:** any OpenAI-compatible provider (`AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`).
-5. **Paylor:** set `PAYLOR_API_KEY` and `PAYLOR_CHANNEL_ID`.
+4. **Paylor:** set `PAYLOR_API_KEY` and `PAYLOR_CHANNEL_ID`.
 
 ## Email codes (Nodemailer)
 Neon Auth creates sign-up and password reset codes. To send them from your own address:
@@ -41,7 +37,7 @@ On localhost Paylor cannot reach the webhook; the app checks the payment status 
 
 Tests: `cd backend && npm test`
 
-`<API address>/api/health` shows whether auth, AI, database and payments are configured.
+`<API address>/api/health` shows whether auth, database and payments are configured.
 
 ## Deploy
 Render: New -> Blueprint -> pick this repository, then fill in the values it asks for.

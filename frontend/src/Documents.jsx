@@ -1,7 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { api, apiFile, saveFile } from './api.js';
-import { toCvPreview } from './cvForm.js';
-import Preview from './Preview.jsx';
 import PdfPages from './studio/PdfPages.jsx';
 import PayDialog from './studio/PayDialog.jsx';
 
@@ -34,12 +32,7 @@ export default function Documents({ open }) {
     if (!window.confirm(`Delete "${doc.name}"? This cannot be undone.`)) return;
     act(async () => { await api(`/documents/${doc.id}`, { method: 'DELETE' }); await load(); }, 'Deleted.');
   };
-  const show = (doc) => act(async () => {
-    if (doc.kind === 'cv') {
-      const full = await api(`/documents/${doc.id}`);
-      setPreview({ doc: full, cv: toCvPreview(full.data) });
-    } else setPreview({ doc, bytes: await apiFile(`/documents/${doc.id}/source`) });
-  });
+  const show = (doc) => act(async () => setPreview({ doc, bytes: await apiFile(`/documents/${doc.id}/source`) }));
 
   return (
     <div className="wrap max-w-4xl py-8">
@@ -51,8 +44,7 @@ export default function Documents({ open }) {
         <div className="card mt-6 text-center">
           <p className="text-slate-300">Nothing saved yet.</p>
           <div className="mt-4 flex justify-center gap-3">
-            <button type="button" className="btn-primary" onClick={() => open('cv')}>Build a CV</button>
-            <button type="button" className="btn-ghost" onClick={() => open('studio')}>Edit a PDF</button>
+            <button type="button" className="btn-primary" onClick={() => open('studio')}>Edit a PDF</button>
           </div>
         </div>
       )}
@@ -62,19 +54,19 @@ export default function Documents({ open }) {
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="truncate font-semibold text-white">{doc.name}</p>
-                <p className="text-xs text-slate-500">{doc.kind === 'cv' ? `CV, ${doc.template} template` : `PDF, ${doc.pages} page(s), ${size(doc.size)}`} · created {date(doc.createdAt)} · changed {date(doc.updatedAt)}</p>
+                <p className="text-xs text-slate-500">PDF, {doc.pages} page(s), {size(doc.size)} · created {date(doc.createdAt)} · changed {date(doc.updatedAt)}</p>
               </div>
-              <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${doc.kind === 'cv' || doc.paid ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/10 text-slate-300'}`}>
-                {doc.kind === 'cv' ? 'Free download' : doc.paid ? 'Clean copy unlocked' : doc.freeExportedAt ? 'Downloaded with watermark' : 'Not exported'}
+              <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${doc.paid ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/10 text-slate-300'}`}>
+                {doc.paid ? 'Clean copy unlocked' : doc.freeExportedAt ? 'Downloaded with watermark' : 'Not exported'}
               </span>
             </div>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
               <button type="button" className="link" onClick={() => show(doc)}>Preview</button>
-              <button type="button" className="link" onClick={() => open(doc.kind === 'cv' ? 'cv' : 'studio', doc.id)}>Continue editing</button>
-              <button type="button" className="link" onClick={() => download(doc, 'free')}>{doc.kind === 'cv' ? 'Download' : 'Download free (watermark)'}</button>
-              {doc.kind === 'pdf' && (doc.paid
+              <button type="button" className="link" onClick={() => open('studio', doc.id)}>Continue editing</button>
+              <button type="button" className="link" onClick={() => download(doc, 'free')}>Download free (watermark)</button>
+              {doc.paid
                 ? <button type="button" className="link" onClick={() => download(doc, 'clean')}>Download clean</button>
-                : <button type="button" className="link" onClick={() => setPaying(doc)}>Download Clean PDF — KES 30</button>)}
+                : <button type="button" className="link" onClick={() => setPaying(doc)}>Download Clean PDF — KES 30</button>}
               <button type="button" className="text-slate-300 hover:underline" onClick={() => rename(doc)}>Rename</button>
               <button type="button" className="text-rose-300 hover:underline" onClick={() => remove(doc)}>Delete</button>
             </div>
@@ -85,7 +77,7 @@ export default function Documents({ open }) {
         <div role="dialog" aria-modal="true" aria-label={`Preview of ${preview.doc.name}`} className="fixed inset-0 z-30 overflow-auto bg-black/80 p-4">
           <div className="mx-auto max-w-2xl space-y-3">
             <button type="button" className="btn-ghost bg-navy-900" onClick={() => setPreview(null)}>Close preview</button>
-            {preview.cv ? <Preview cv={preview.cv} template={preview.doc.template} /> : <PdfPages bytes={preview.bytes} />}
+            <PdfPages bytes={preview.bytes} />
           </div>
         </div>
       )}
