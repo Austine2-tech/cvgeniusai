@@ -14,14 +14,14 @@ function Shell({ actions, children }) {
       <header className="sticky top-0 z-10 border-b border-white/10 bg-navy-950/90 backdrop-blur">
         <div className="wrap flex h-16 items-center justify-between gap-3">
           <span className="flex items-center gap-2 font-display text-lg font-extrabold text-white">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-gradient text-sm">CV</span>
-            CVGenius AI
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-gradient text-sm">GD</span>
+            GazaDev PDF
           </span>
           <div className="flex items-center gap-2">{actions}</div>
         </div>
       </header>
       <main className="flex-1">{children}</main>
-      <footer className="border-t border-white/10 py-6 text-center text-sm text-slate-500">CVGenius AI. PDF editor and converter.</footer>
+      <footer className="border-t border-white/10 py-6 text-center text-sm text-slate-500">GazaDev PDF. PDF editor and converter.</footer>
     </div>
   );
 }

@@ -62,7 +62,7 @@ export async function addItems(bytes, index, items) {
         const icon = pdf.context.register(pdf.context.stream('1 0.85 0.2 rg 0 0 20 20 re f 0.2 0.15 0 RG 1.5 w 4 14 m 16 14 l 4 10 m 16 10 l 4 6 m 11 6 l S',
           { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 20, 20] }));
         const note = pdf.context.obj({ Type: 'Annot', Subtype: 'Text', Name: 'Comment', Rect: [item.x, item.y, item.x + 20, item.y + 20], AP: { N: icon }, F: 4,
-          Contents: PDFHexString.fromText(item.text), T: PDFString.of('CVGeniusAI'), C: [1, 0.85, 0.2], Open: false });
+          Contents: PDFHexString.fromText(item.text), T: PDFString.of('GazaDev PDF'), C: [1, 0.85, 0.2], Open: false });
         const annots = page.node.Annots() ?? pdf.context.obj([]);
         annots.push(pdf.context.register(note));
         page.node.set(PDFName.of('Annots'), annots);

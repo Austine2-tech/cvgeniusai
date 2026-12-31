@@ -36,9 +36,9 @@ const PURPOSE = { 'email-verification': 'verify your email', 'forget-password': 
 
 export function otpEmail(to, { otp_code: code, otp_type: type }) {
   const purpose = PURPOSE[type] || 'continue';
-  return { to, subject: `${code} is your CVGenius AI code`,
+  return { to, subject: `${code} is your GazaDev PDF code`,
     text: `Use this code to ${purpose}: ${code}\n\nIt expires in a few minutes. If you did not ask for it, ignore this email.`,
-    html: `<div style="font-family:Arial,sans-serif;max-width:420px"><h2 style="color:#1a2a63">CVGenius AI</h2><p>Use this code to ${purpose}:</p><p style="font-size:30px;font-weight:bold;letter-spacing:6px">${String(code).replace(/[^\w-]/g, '')}</p><p style="color:#666;font-size:13px">It expires in a few minutes. If you did not ask for it, ignore this email.</p></div>` };
+    html: `<div style="font-family:Arial,sans-serif;max-width:420px"><h2 style="color:#1a2a63">GazaDev PDF</h2><p>Use this code to ${purpose}:</p><p style="font-size:30px;font-weight:bold;letter-spacing:6px">${String(code).replace(/[^\w-]/g, '')}</p><p style="color:#666;font-size:13px">It expires in a few minutes. If you did not ask for it, ignore this email.</p></div>` };
 }
 
 export function authMailRoute({ sendMail, verifyNeon }) {
